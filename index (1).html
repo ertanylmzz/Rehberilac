@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Paramedik Cep Rehberi: Ek-2 ve Ek-4</title>
+<meta name="claude:search" content="Acil ilaç doz hesaplayıcısı, iki sekmeli. Çocuk sekmesinde kilo ve yaş girilince arrest, anafilaksi, astım, nöbet ve hipoglisemi dozları çıkar. Yetişkin sekmesinde aranabilir ilaç listesi ile adrenalin, dopamin ve yanık sıvı hesaplayıcıları bulunur. Açık ve koyu temalı, büyük puntolu kart görünümü.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d97a12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cep Rehberi">
+<style>
+:root{--bg:#f4f6fb;--fg:#14171f;--card:#fff;--line:#d9deea;--ac:#d97a12;--blue:#3f5fa8;--drug:#fff0c8;--warn:#fbe0e0;--mut:#586074}
+@media (prefers-color-scheme:dark){:root{--bg:#10131a;--fg:#eef1f8;--card:#1a1f2b;--line:#2c3446;--drug:#3a2f12;--warn:#3d1c1c;--mut:#9aa3b8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--ac);color:#fff;padding:10px 12px 12px}
+h1{font-size:17px;margin:0 0 8px}
+.inp{display:flex;gap:8px;align-items:end}
+.inp label{display:block;font-size:12px;opacity:.95}
+.inp input,.inp select{width:100%;font-size:22px;padding:6px 8px;border-radius:8px;border:0;background:#fff;color:#111;font-weight:700}
+.inp div{flex:1}
+.inp div.u{flex:0 0 78px}
+.tabs{display:flex;gap:6px;margin:0 0 8px}.tabs button{flex:1;font-size:15px;font-weight:700;padding:7px;border-radius:8px;border:2px solid #fff;background:transparent;color:#fff}.tabs button.on{background:#fff;color:var(--ac)}
+.inp select{font-size:16px;padding:10px 4px}
+.wrap{max-width:720px;margin:0 auto;padding:10px}
+.note{font-size:13px;color:var(--mut);margin:6px 0 12px}
+.alert{background:var(--warn);border:1px solid #d33;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px}
+</style>
+<header><h1>Paramedik Cep Rehberi</h1>
+<div class="tabs"><button id="tabC" class="on" type="button">Çocuk</button><button id="tabA" type="button">Yetişkin</button><button id="tabE" type="button">Ek-4 Liste</button></div>
+<div class="inp">
+<div><label for="kg">Kilo (kg)<span id="kgopt"></span></label><input id="kg" type="number" inputmode="decimal" step="0.1" min="1" max="200" placeholder="örn. 18"></div>
+<div id="ageBox" style="display:contents"><div><label for="age">Yaş</label><input id="age" type="number" inputmode="decimal" step="0.5" min="0" max="18" placeholder="örn. 5"></div>
+<div class="u"><label for="unit">Birim</label><select id="unit"><option value="y">yıl</option><option value="m">ay</option></select></div></div>
+</div></header>
+<div class="wrap">
+<p class="note"><b>Ek-2 (RG 25/08/2026, 33351) ve Ek-4 (RG 24/6/2025, 32936) esas alınmıştır; Ek-2’de olmayan dozlar genel kaynaklardandır. Resmi kaynağın yerine geçmez.</b> Dozlar T.C. Sağlık Bakanlığı Ek-2 (RG 25/08/2026, 33351) algoritmalarından alınır ve hesaplanır. Yardımcı araçtır, bağlayıcı değildir; <b>ilacı vermeden önce Ek-2 ve SKKM talimatıyla çift kontrol edin.</b> ☎ = SKKM/ÇM hekim iletişimi gerektirir.</p>
+<div id="out"></div>
+<div id="outA" style="display:none"></div>
+<div id="outE" style="display:none"></div>
+</div>
+<style>
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 12px;overflow:hidden}
+.sec h2{margin:0;padding:8px 12px;font-size:15px;color:#fff;background:var(--blue);display:flex;justify-content:space-between;gap:8px}
+.sec h2 small{font-weight:400;opacity:.85;font-size:12px}
+.sec.o h2{background:var(--ac)}
+.r{padding:9px 12px;border-top:1px solid var(--line)}
+.r:first-of-type{border-top:0}
+.r .n{font-size:14px;color:var(--mut)}
+.r .d{font-size:21px;font-weight:700}
+.r .t{font-size:13px;color:var(--mut)}
+.r.drug{background:var(--drug)}
+.r.warn{background:var(--warn)}
+.cap{color:#c0392b;font-weight:700}
+</style>
+<script>
+const $=id=>document.getElementById(id);
+const f=(n,d=1)=>{const x=Math.round(n*Math.pow(10,d))/Math.pow(10,d);return x.toLocaleString('tr-TR',{maximumFractionDigits:d})};
+function clamp(v,lo,hi){let capped=null;if(hi!=null&&v>hi){v=hi;capped='üst sınır';}if(lo!=null&&v<lo){v=lo;capped='alt sınır';}return {v,capped}}
+function row(n,d,t,k,call){return {n,d,t:t||'',k:k||'',call:!!call}}
+function calc(kg,ay){ // ay = yaş (yıl)
+  const S=[];
+  const c03=clamp(kg*0.01,null,ay<12?0.3:0.5);
+  // ARREST
+  const etRows=[];
+  if(ay<2){etRows.push(row('Endotrakeal tüp','İç çap 4 mm','<2 yaş ve >4 kg bebekler için Ek-2: 4 mm tüp kullanılabilir'+(kg<=4?' (kilo ≤4 kg: Ek-2’de formül yok)':'')))}
+  else{
+    const ku=ay/4+4,kl=ay/4+3.5;
+    etRows.push(row('Endotrakeal tüp iç çap','Kafsız '+f(ku)+' mm · Kaflı '+f(kl)+' mm','>2 yaş formülü: kafsız (yaş/4)+4; kaflı (yaş/4)+3,5'));
+    etRows.push(row('Üst dudaktan tüp seviyesi','Kafsız '+f(ku*3)+' cm · Kaflı '+f(ay/2+12)+' cm','Kafsız: tüp no × 3; kaflı: (yaş/2)+12'));
+  }
+  S.push({t:'Arrest',c:'SB-ASH-Ç-12…14',rows:[
+    row('Defibrilasyon 1. şok','<b>'+f(kg*2,0)+' J</b>','2 J/kg','drug'),
+    row('Defibrilasyon sonraki şoklar','<b>≥ '+f(kg*4,0)+' J</b>','≥4 J/kg','drug'),
+    row('ADRENALİN IV/IO (1/10.000)','<b>'+f(kg*0.01,2)+' mg = '+f(kg*0.1,1)+' ml</b>','0,01 mg/kg (0,1 ml/kg); 3-5 dk’da bir tekrarla','drug'),
+    row('AMİODARON IV/IO bolus','<b>'+f(kg*5,0)+' mg</b>','5 mg/kg, 3. şoktan sonra KPR sırasında (%5 dekstroz içine); 5. şoktan sonra 5 mg/kg tekrar','drug'),
+    row('veya LİDOKAİN IV/IO','<b>'+f(kg*1,0)+' mg</b>','1 mg/kg','drug'),
+    row('Kalp masajı',ay<1?'<b>4 cm</b> derinlik':'Göğüs ön-arka çapının <b>1/3’ü</b>','100-120/dk · '+(ay<1?'Bebek: ileri hava yolundan önce 15/2; sonra 30 ventilasyon/dk':'Çocuk: önce 30/2; sonra 20 ventilasyon/dk')),
+    row('Defibrilatör kaşığı',kg<10?'Küçük (5 cm), ~3 kg bastır':'Büyük (8-10 cm), ~5 kg bastır','Kaşıklar arası ≥3 cm')
+  ].concat(etRows)});
+  // ANAFILAKSI
+  S.push({t:'Anafilaksi',c:'SB-ASH-Ç-21',rows:[
+    row('ADRENALİN 1/1000 IM (uyluk dış)','<b>'+f(c03.v,2)+' mg = '+f(c03.v,2)+' ml</b>'+(c03.capped?' <span class="cap">(üst sınıra takıldı)</span>':''),'0,01 mg/kg (0,01 ml/kg); maks '+(ay<12?'0,3':'0,5')+' mg ('+(ay<12?'<12':'≥12')+' yaş). Yetersizse 5-15 dk arayla toplam 3 doza kadar','drug'),
+    row('%0,9 NaCl IV bolus','<b>'+f(kg*20,0)+' ml</b>','20 ml/kg','drug'),
+    row('DİFENHİDRAMİN IV veya FENİRAMİN MALEAT IV','<b>'+f(Math.min(kg,50),0)+' mg</b>'+(kg>50?' <span class="cap">(maks)</span>':''),'1 mg/kg, maks 50 mg','drug',1),
+    row('METİL PREDNİZOLON IV/IM','<b>'+f(Math.min(kg,125),0)+' – '+f(Math.min(kg*2,125),0)+' mg</b>','1-2 mg/kg, maks 125 mg','drug',1),
+    row('SALBUTAMOL nebül (solunum sıkıntısı)','<b>'+f(clamp(kg*0.15,2.5,5).v,2)+' mg</b>','0,15 mg/kg (min 2,5 – maks 5 mg); 20 dk arayla 3 kez','drug')
+  ]});
+  // ASTIM
+  S.push({t:'Astım',c:'SB-ASH-Ç-04',rows:[
+    row('SALBUTAMOL nebül','<b>'+f(clamp(kg*0.15,2.5,5).v,2)+' mg</b>','0,15 mg/kg (min 2,5 – maks 5 mg); 20 dk arayla 3 doz','drug'),
+    row('SALBUTAMOL inhaler (MDI)','<b>'+(ay<5?'2-6 puf':'4-8 puf')+'</b>','Her 20 dk’da bir, 3 kez ('+(ay<5?'<5 yaş 2-6 puf':'5 yaş altı 2-6 puf')+')','drug'),
+    row('İPRATROPİUM BROMÜR nebül','<b>'+(kg<20?'250':'500')+' mcg</b>',(kg<20?'<20 kg: 250':'≥20 kg: 500')+' mcg/doz; 20 dk arayla 3 doz','drug'),
+    row('METİL PREDNİZOLON IV','<b>'+f(kg,0)+' – '+f(Math.min(kg*2,60),0)+' mg</b>','1-2 mg/kg/doz, maks 60 mg/gün (1 saatte rahatlama yoksa)','drug',1)
+  ]});
+  // NOBET
+  const dzIV=clamp(kg*0.2,null,ay<5?5:10), mzIV=clamp(kg*0.2,null,ay<5?6:10);
+  const dzR=[kg*0.3,kg*0.5].map(v=>Math.min(v,ay<2?5:10));
+  const nasCap=ay<0.5?2.5:(ay<5?5:10);
+  const nas=[kg*0.2,kg*0.3].map(v=>Math.min(v,nasCap));
+  S.push({t:'Nöbet / Konvülziyon',c:'SB-ASH-Ç-17',rows:[
+    row('DİAZEPAM IV yavaş puşe','<b>'+f(dzIV.v,1)+' mg</b>'+(dzIV.capped?' <span class="cap">(üst sınıra takıldı)</span>':''),'0,2 mg/kg; doz tablosu maks: '+(ay<5?'<5 yaş 5 mg':'≥5 yaş 10 mg')+' (algoritmada maks 10 mg). 5. dk’da sürüyorsa aynı doz 1 kez daha','drug',1),
+    row('veya MİDAZOLAM IV/IM','<b>'+f(mzIV.v,1)+' mg</b>'+(mzIV.capped?' <span class="cap">(üst sınıra takıldı)</span>':''),'0,2 mg/kg; doz tablosu maks: '+(ay<5?'<5 yaş 6 mg':'≥5 yaş 10 mg')+' (algoritmada maks 10 mg)','drug',1),
+    row('DİAZEPAM rektal','<b>'+f(dzR[0],1)+' – '+f(dzR[1],1)+' mg</b>','0,3-0,5 mg/kg; maks '+(ay<2?'<2 yaş 5 mg':'≥2 yaş 10 mg'),'drug'),
+    row('MİDAZOLAM nazal/bukkal','<b>'+f(nas[0],1)+' – '+f(nas[1],1)+' mg</b>','0,2-0,3 mg/kg; maks '+(ay<0.5?'<6 ay 2,5 mg':(ay<5?'<5 yaş 5 mg':'≥5 yaş 10 mg')),'drug'),
+    row('FENİTOİN IV yükleme','<b>'+f(kg*20,0)+' mg</b> ('+f(kg*20/50,1)+' ml ampul, 250 mg/5 ml)','20 mg/kg. İnfüzyon hızı: Ek-2 doz örneği 1 mg/kg/dk = <b>'+f(kg,0)+' mg/dk</b>; algoritmada “25 mg/kg/dk” yazıyor (muhtemel hata) – SKKM ile doğrula','warn',1),
+    row('veya VALPROİK ASİT IV infüzyon','<b>'+f(kg*30,0)+' mg</b>','30 mg/kg','drug',1),
+    row('veya LEVETİRASETAM IV infüzyon','<b>'+f(kg*60,0)+' mg</b>','60 mg/kg','drug',1)
+  ]});
+  // HIPO
+  S.push({t:'Hipoglisemi',c:'SB-ASH-Ç-20',rows:[
+    row('%10 DEKSTROZ IV puşe','<b>'+f(kg*5,0)+' ml</b>','5 ml/kg (çocukta KŞ <60, yenidoğanda <50 ise tekrarla)','drug'),
+    row('%20 DEKSTROZ IV bolus','<b>'+f(kg*2.5,0)+' ml</b>','2,5 ml/kg · periferik damar yolundan VERİLEMEZ','warn'),
+    row('%5 DEKSTROZ idame IV','<b>'+f(kg*2.5,0)+' – '+f(kg*5,0)+' ml/saat</b>','2,5-5 ml/kg/saat','drug',1)
+  ]});
+  S.push({t:'Bradikardi',c:'SB-ASH-Ç-10',rows:[
+    row('ADRENALİN IV/IO (KAH &lt;60, oksijene yanıtsız; göğüs basısı başla)','<b>'+f(kg*0.01,2)+' mg = '+f(kg*0.1,1)+' ml</b>','0,01 mg/kg (1/10.000, 0,1 ml/kg); 3-5 dk’da bir tekrarla','drug'),
+    row('ATROPİN IV (özel durum: primer AV blok, aşırı vagal uyarı)','<b>'+f(Math.min(kg*0.02,0.5),2)+' mg</b>','0,02 mg/kg; maks tek doz 0,5 mg','drug',1)
+  ]});
+  S.push({t:'Nabızlı Taşikardi',c:'SB-ASH-Ç-11',rows:[
+    row('ADENOZİN 1. doz (hızlı IV puşe)','<b>'+f(Math.min(kg*0.1,6),2)+' mg</b>','0,1 mg/kg, maks 6 mg. T-konnektör/iki enjektör; ardından 5 ml SF','drug',1),
+    row('ADENOZİN 2. doz','<b>'+f(Math.min(kg*0.2,12),2)+' mg</b>','0,2 mg/kg, maks 12 mg','drug',1),
+    row('MİDAZOLAM sedasyon (kardiyoversiyon öncesi)','<b>'+f(kg*0.1,2)+' mg</b>','0,1 mg/kg IV','drug',1),
+    row('Kardiyoversiyon','<b>1. doz '+f(kg*1,0)+' J · 2. doz '+f(kg*2,0)+' J</b>','1 J/kg, sonra 2 J/kg','drug',1),
+    row('AMİODARON (2 kardiyoversiyona yanıt yok / taşikardi tekrarlıyor)','<b>'+f(kg*5,0)+' mg</b>','5 mg/kg IV infüzyon, 20-60 dk (tercihen %5 dekstroz içinde)','drug',1)
+  ]});
+  S.push({t:'Şok: hipovolemik · kardiyojenik · septik',c:'Ç-07, Ç-08, Ç-09',rows:[
+    row('%0,9 NaCl IV bolus (5-10 dk)','<b>'+f(kg*20,0)+' ml</b> (yenidoğan <b>'+f(kg*10,0)+' ml</b>)','20 ml/kg; yanıt yoksa aynı miktar 2. ve 3. kez (toplam 60 ml/kg). Yenidoğan: 10 ml/kg; hipovolemik toplam 20 ml/kg, septik toplam 30 ml/kg','drug'),
+    row('Kardiyojenik şok: NaCl (yüklenme bulgusu yoksa)','<b>'+f(kg*5,0)+' – '+f(kg*10,0)+' ml</b>','5-10 ml/kg, 20-30 dk içinde; tekrarlarda toplam 20 ml/kg’ı geçme','drug',1),
+    row('FUROSEMİD (yüklenme bulguları varsa)','<b>'+f(kg*1,0)+' mg</b>','1 mg/kg IV','drug',1),
+    row('ADRENALİN infüzyonu','<b>'+f(kg*0.1,1)+' – '+f(kg*0.3,1)+' mcg/dk</b> (0,1-0,3 mcg/kg/dk)','Kardiyojenik/septik: 0,1-0,3; hipovolemik (yanıtsız): 0,1-1 mcg/kg/dk. Pratik: 500 ml %0,9 NaCl + 1 mg adrenalin; dakikada kilo kadar damla = 0,1 mcg/kg/dk (<b>'+f(kg,0)+' damla/dk</b>)','drug',1),
+    row('DOPAMİN infüzyonu (adrenalin yoksa alternatif)','<b>5-20 mcg/kg/dk</b>','Pratik: 500 ml %0,9 NaCl + 100 mg dopamin; dakikada kilonun yarısı kadar damla = 5 mcg/kg/dk (<b>'+f(kg/2,0)+' damla/dk</b>)','drug',1)
+  ]});
+  S.push({t:'Krup',c:'SB-ASH-Ç-06',rows:[
+    row('DEKSAMETAZON oral/IM/IV','<b>'+f(Math.min(kg*0.6,16),1)+' mg</b> (hafif atakta '+f(kg*0.15,1)+'–'+f(Math.min(kg*0.6,16),1)+' mg)','Hafif: 0,15-0,6 mg/kg; orta/ağır: 0,6 mg/kg; maks 16 mg (ampul 8 mg = '+f(Math.min(kg*0.6,16)/8,1)+' amp)','drug',1),
+    row('ADRENALİN nebül 1/1000 (orta/ağır atak)','<b>'+f(kg>10?Math.min(kg*0.5,5):kg*0.5,1)+' mg = '+f(kg>10?Math.min(kg*0.5,5):kg*0.5,1)+' ml</b>','0,5 mg/kg; 10 kg üzerinde maks 5 mg; ağırda düzelmezse tekrarla','drug',1),
+    row('PARASETAMOL IV (ateş ≥38 °C)','<b>'+f(kg*15,0)+' mg</b>','15 mg/kg IV','drug')
+  ]});
+  S.push({t:'Ateş',c:'SB-ASH-Ç-18',rows:[
+    row('PARASETAMOL oral/IV','<b>'+f(Math.min(kg*10,500),0)+' – '+f(Math.min(kg*15,500),0)+' mg</b>','10-15 mg/kg, maks 500 mg/doz; 4-6 saatte bir','drug'),
+    row('İBUPROFEN oral','<b>'+(ay<1?'Verilmez (12 ay altı)':f(Math.min(kg*5,400),0)+' – '+f(Math.min(kg*10,400),0)+' mg')+'</b>','5-10 mg/kg, maks 400 mg/doz; 6 saatte bir; 12 ayın altında verilmez','drug')
+  ]});
+  S.push({t:'Yanık',c:'SB-ASH-Ç-27',rows:[
+    row('FENTANİL (ağrı kontrolü)','<b>'+f(kg,0)+' mcg</b>','1 mcg/kg IV yavaş infüzyon, IM veya SC','drug',1),
+    row('RİNGER LAKTAT (şok yoksa)','Her <b>%10 VYA</b> için <b>'+f(3*10*kg/16,0)+' ml/saat</b>','(3 × yanmış VYA % × kg)/16; VYA’yı bilinen yüzdeyle çarp (Yetişkin sekmesinde hazır hesaplayıcı var)','drug')
+  ]});
+  S.push({t:'Zehirlenme / Doz aşımı (opioid şüphesi)',c:'SB-ASH-Ç-28',rows:[
+    row('NALOKSON IV/IM','<b>'+f(Math.min(kg*0.1,2),2)+' mg</b>','0,1 mg/kg; maks tek doz 2 mg, maks toplam 10 mg','drug',1)
+  ]});
+  return S;
+}
+function render(){
+  const kg=parseFloat($('kg').value.replace?$('kg').value.replace(',','.'):$('kg').value);
+  let a=parseFloat($('age').value);
+  const out=$('out');
+  if(!(kg>0)||isNaN(a)||a<0){out.innerHTML='<div class="alert" style="background:var(--card);border-color:var(--line)">Kilo ve yaşı girin, dozlar burada görünür.</div>';return}
+  const ay=$('unit').value==='m'?a/12:a;
+  let h='';
+  if(kg>50||ay>=12&&kg>45) h+='<div class="alert"><b>Kilo yüksek.</b> Bu hesaplayıcı çocuk algoritmaları içindir; yetişkin boyutundaki hastada yetişkin algoritmasına bakın.</div>';
+  if(kg<2||kg>80||ay>18) h+='<div class="alert"><b>Girilen değerleri kontrol edin.</b></div>';
+  calc(kg,ay).forEach(s=>{
+    h+='<div class="sec o"><h2><span>'+s.t+'</span><small>'+s.c+'</small></h2>';
+    s.rows.forEach(r=>{
+      h+='<div class="r '+r.k+'"><div class="n">'+(r.call?'☎ ':'')+r.n+'</div><div class="d">'+r.d+'</div><div class="t">'+r.t+'</div></div>';
+    });
+    h+='</div>';
+  });
+  out.innerHTML=h;
+}
+let TAB='C';
+const fl=(s)=>String(s).toLocaleLowerCase('tr');
+const KG=()=>{const v=parseFloat(String($('kg').value).replace(',','.'));return v>0?v:null};
+// kg-bağımlı hesap metinleri
+const R=(a,b,d=0)=>f(a,d)+(b==null?'':'–'+f(b,d));
+const AD=[
+ {n:'ADRENALİN',it:[
+  ['Arrest (VF/nVT, asistoli/NEA)','1 mg IV/IO (1/10.000), 3-5 dk’da bir','Y-10, Y-11',0,0],
+  ['Anafilaksi (IM)','0,3-0,5 mg IM; hipoperfüzyon sürerse 5 dk içinde tekrarla','Y-22',0,0],
+  ['Anafilaksi, düzelme yoksa','1 mcg/dk IV infüzyon (yavaş)','Y-22',1,0],
+  ['Bradikardi, atropine yanıtsız','2-10 mcg/dk IV infüzyon','Y-07',1,0],
+  ['Resüsitasyon sonrası hipotansiyon','2-10 mcg/dk IV infüzyon (hedef MAP ≥65)','Y-12',1,0],
+  ['Non-hemorajik şok (MAP <65, yanıt yok)','2-10 mcg/dk IV infüzyon','Y-13',1,0],
+  ['Yenidoğan canlandırma (KAH <60)','0,02 mg/kg 1/10.000 IV','DY-07',0,0]],
+  note:'Seyreltme: 1 mg/ml adrenalin → 250 ml’de 4 mcg/ml, 500 ml’de 2 mcg/ml, 1000 ml’de 1 mcg/ml (Y-07). Aşağıdaki hesaplayıcıyı kullan.'},
+ {n:'ATROPİN',it:[
+  ['Bradikardi (stabil değil)','1 mg IV, 3-5 dk’da bir; maks 3 mg','Y-07',0,0],
+  ['Beta-bloker/Ca-kanal blokeri zehirlenmesi, semptomatik bradikardi','1 mg IV, 3-5 dk’da bir; maks 3 mg','Y-34',0,0],
+  ['Organofosfat / kolinerjik zehirlenme','1-2 mg IV (IV yol yoksa 2-5 mg IM); sekresyon azalana dek 5 dk’da bir; maksimum doz yok','Y-35',0,0]]},
+ {n:'AMİODARON',it:[
+  ['VF/nVT 3. şok','300 mg IV/IO bolus (2-3 dk, 20 ml %5 dekstroz içinde)','Y-11',0,0],
+  ['Tekrarlayan/dirençli VF/nVT (5. şok sonrası)','150 mg IV/IO bolus (2-3 dk, 10 ml %5 dekstroz)','Y-11',0,0],
+  ['Resüsitasyon sonrası prematür ventriküler kontraksiyon (bigemini, couplet, triplet, R-on-T, sürekli olmayan VT)','150 mg IV (%5 dekstroz ile 10 dk)','Y-12',1,0],
+  ['Geniş QRS düzenli taşikardi (VT / belirsiz ritim)','150 mg IV (%5 dekstroz ile 10 dk)','Y-08',1,0],
+  ['Anstabil taşikardi, kardiyoversiyona yanıt yok','300 mg IV (10 dk); yanıt yoksa kardiyoversiyonu tekrarla','Y-08',1,0]]},
+ {n:'LİDOKAİN %2',it:[
+  ['VF/nVT 3. şok (amiodaron alternatifi)','1-1,5 mg/kg IV/IO bolus',  'Y-11',0,k=>R(k,k*1.5)+' mg ('+R(k/20,k*1.5/20,1)+' ml %2)'],
+  ['Tekrarlayan VF/nVT (5. şok sonrası)','0,5-0,75 mg/kg IV/IO bolus','Y-11',0,k=>R(k*.5,k*.75)+' mg'],
+  ['Resüsitasyon sonrası ventriküler ekstra','1-1,5 mg/kg IV','Y-12',1,k=>R(k,k*1.5)+' mg']]},
+ {n:'ADENOZİN · METOPROLOL · DİLTİAZEM',it:[
+  ['Dar QRS düzenli taşikardi (vagal başarısızsa)','ADENOZİN 6 mg hızlı IV puşe + ≥20 ml %0,9 NaCl bolus; başarısızsa 2. doz 12 mg','Y-08',1,0],
+  ['Dar QRS (olası AF veya adenozin sonrası)','METOPROLOL 5 mg IV, 3 kez tekrarlanabilir','Y-08',1,0],
+  ['veya DİLTİAZEM','0,25 mg/kg IV; ikinci doz 0,35 mg/kg','Y-08',1,k=>f(k*.25,1)+' mg · 2. doz '+f(k*.35,1)+' mg']]},
+ {n:'MAGNEZYUM SÜLFAT',it:[
+  ['Torsades de Pointes','2 g / 10 dk IV','Y-08',1,0],
+  ['Ölümcül astım atağı','1-2 g IV, %0,9 NaCl içinde 20-30 dk','Y-05',1,0],
+  ['Eklampsi / preeklampsi profilaksisi','4 g IV bolus, 15-20 dk’da (100 ml içinde; maks 6 g). İdame: 4 g / 4 saatte (1-2 g/sa)','DY-04, DY-05',1,0]],
+  note:'Hazır solüsyon yoksa: 100 ml %0,9 NaCl içine 3 ampül %15’lik magnezyum sülfat, 15-20 dk’da (200 damla/dk) gidecek şekilde (DY-04/05).'},
+ {n:'FENTANİL',it:[
+  ['AKS, ağrı sürer ve tolere edilemezse','1 mcg/kg IV (yavaş bolus)','Y-06',1,k=>f(k,0)+' mcg'],
+  ['Taşikardi, göğüs ağrısı sürerse','1 mcg/kg IV','Y-08',1,k=>f(k,0)+' mcg'],
+  ['Yanık ağrısı','1 mcg/kg IV yavaş veya IM','Y-28',1,k=>f(k,0)+' mcg']]},
+ {n:'ASPİRİN · İSOSORBİD DİNİTRAT · FUROSEMİD',it:[
+  ['AKS: asetilsalisilik asit','160-325 mg çiğnet','Y-06',0,0],
+  ['AKS: İSOSORBİD DİNİTRAT','5 mg SL (hipotansiyon/bradikardi yoksa); ağrı sürerse 3-5 dk’da bir, toplam 3 doz','Y-06',1,0],
+  ['Hipertansif kalp yetmezliği','İSOSORBİD DİNİTRAT 5 mg SL (maks 3 doz) + FUROSEMİD 20-40 mg IV; NIMV/CPAP düşün','Y-14',1,0],
+  ['Normotansif dekompanse KY (SKB >100)','FUROSEMİD 20-40 mg IV','Y-14',1,0]]},
+ {n:'DOPAMİN',it:[
+  ['Bradikardi (yanıt yok)','5-20 mcg/kg/dk IV infüzyon','Y-07',1,0],
+  ['Resüsitasyon sonrası hipotansiyon','5-20 mcg/kg/dk IV infüzyon','Y-12',1,0],
+  ['Non-hemorajik şok','5-20 mcg/kg/dk IV infüzyon','Y-13',1,0],
+  ['Kardiyojenik şok','2-5 mcg/kg/dk IV (20 mcg/kg/dk’a kadar); hipotansiyon için 250 ml %0,9 NaCl verilebilir','Y-14',1,0]],
+  note:'Pratik: 500 ml %0,9 NaCl içine 100 mg dopamin (200 mg ampulün yarısı); dakikada kilonun yarısı kadar damla = 5 mcg/kg/dk. Aşağıdaki hesaplayıcıyı kullan.'},
+ {n:'SALBUTAMOL · İPRATROPİUM · METİL PREDNİZOLON',it:[
+  ['KOAH / Astım hafif-orta','SALBUTAMOL 4-8 puf veya 2,5-5 mg nebül + İPRATROPİUM 500 mcg nebül','Y-04, Y-05',0,0],
+  ['KOAH / Astım, 20 dk sonra düzelme yoksa','SALBUTAMOL 2,5 mg (astım: 2,5-5) + İPRATROPİUM 500 mcg; 20 dk arayla en fazla 3 tekrar','Y-04, Y-05',1,0],
+  ['KOAH / Astım (ağır dahil)','METİL PREDNİZOLON 40 mg IV','Y-04, Y-05',1,0],
+  ['Anafilakside bronkospazm','SALBUTAMOL 2,5-5 mg','Y-22',1,0]],
+  note:'KOAH hedef SpO₂ 88-92; astım SpO₂ >93 (titre oksijen).'},
+ {n:'METİL PREDNİZOLON (anafilaksi)',it:[
+  ['Anafilaksi, proflaktik','1-2 mg/kg IV (maks 125 mg)','Y-22',1,k=>R(Math.min(k,125),Math.min(k*2,125))+' mg']]},
+ {n:'DİFENHİDRAMİN · FENİRAMİN',it:[
+  ['Anafilaksi antihistaminik','DİFENHİDRAMİN 25-50 mg veya FENİRAMİN MALEAT 45,5 mg IV yavaş','Y-22',1,0]]},
+ {n:'DİAZEPAM · MİDAZOLAM',it:[
+  ['Nöbet','DİAZEPAM 5 mg IV yavaş puşe veya MİDAZOLAM 5 mg IV / 10 mg IM; 5 dk sonra sürerse tekrar','Y-19',1,0],
+  ['Ajite hasta sedasyonu','MİDAZOLAM 5 mg IM veya 2,5 mg IV; ya da DİAZEPAM 5 mg IM (doz tekrarı 20 dk sonra)','Y-15',1,0],
+  ['Kardiyoversiyon öncesi sedasyon','MİDAZOLAM 0,1 mg/kg IV','Y-08',1,k=>f(k*.1,1)+' mg'],
+  ['Eklampsi, MgSO₄ ile durmayan nöbet','DİAZEPAM 5 mg IV','DY-05',1,0]]},
+ {n:'FENİTOİN · VALPROİK ASİT · LEVETİRASETAM',it:[
+  ['Nöbet sürüyorsa (1. basamak sonrası)','FENİTOİN 20 mg/kg (infüzyon hızı Ek-2’de “en fazla 25 mg/kg/dk”, muhtemel hata: SKKM ile doğrula)','Y-19',1,k=>f(k*20,0)+' mg'],
+  ['','veya VALPROİK ASİT 40 mg/kg IV infüzyon','Y-19',1,k=>f(k*40,0)+' mg'],
+  ['','veya LEVETİRASETAM 60 mg/kg IV infüzyon','Y-19',1,k=>f(k*60,0)+' mg']]},
+ {n:'DEKSTROZ',it:[
+  ['Hipoglisemi, bilinç kapalı','%10-%20 dekstrozdan 25 g glikoz IV bolus; KŞ <60 ise 5-10 dk’da bir tekrarla','Y-17',0,k=>'25 g = 250 ml %10 veya 125 ml %20 (hesap)'],
+  ['Hipoglisemi, bilinç açık','Ağızdan şekerli sıvı; 15 dk’da bir KŞ kontrol','Y-17',0,0]]},
+ {n:'NALOKSON',it:[
+  ['Opioid zehirlenmesi (solunum depresyonu)','0,4-2 mg IM/IV/IO/SC (maks 10 mg); düzelme yoksa 2-3 dk’da bir tekrarla','Y-36',1,0],
+  ['Apne / siyanoz','2 mg IV (opioid bağımlısı değilse; SKKM onayı)','Y-36 anahtar',1,0]]},
+ {n:'SODYUM BİKARBONAT',it:[
+  ['Trisiklik antidepresan zehirlenmesi, QRS >0,10 sn','1-2 mEq/kg IV puşe; 3-5 dk’da bir tekrarla','Y-37',1,k=>R(k,k*2)+' mEq']]},
+ {n:'KALSİYUM GLUKONAT',it:[
+  ['Ca-kanal blokeri zehirlenmesi + hipotansiyon','3 ampul (30 ml) %0,9 NaCl 100 ml içinde 10 dk’da IV','Y-34',1,0],
+  ['Crush: hiperpotasemi bulguları','%10’luk solüsyondan 10-30 ml IV (2-3 dk içinde)','Y-39',1,0]]},
+ {n:'NİFEDİPİN',it:[
+  ['Gebelikte akut hipertansiyon (≥160/110)','10 mg kapsül yutturulur; 20 dk sonra TA ≥160/110 ise tekrar (en fazla 3 doz); 2. ve 3. dozda 20 mg verilebilir','DY-04',1,0]]},
+ {n:'SIVILAR',it:[
+  ['Hemorajik şok (hipotansif)','250-500 ml %0,9 NaCl veya RL hızlı; maks 1000 ml; SKB 80-90 mmHg’ye titre et','Y-13',0,0],
+  ['Non-hemorajik şok','%0,9 NaCl veya RL 500-1000 ml bolus 5-10 dk’da; her bolustan sonra volüm değerlendir; hedef MAP 65-70','Y-13',0,0],
+  ['Anafilaksi','%0,9 NaCl 500 ml bolus','Y-22',0,0],
+  ['Opioid/TCA zehirlenmesi, hipotansiyon','%0,9 NaCl yüklemesi','Y-36, Y-37',0,0],
+  ['Kardiyojenik şok, hipotansiyon','250 ml %0,9 NaCl','Y-14',1,0],
+  ['Yanık','Ringer laktat; <1 saatte nakil: 500 ml RL. Uzun süre: Parkland (aşağıdaki hesaplayıcı)','Y-28',0,0],
+  ['Crush','%0,9 NaCl 1000 ml/sa başla; kurtarma >2 saat sürerse 500 ml/sa veya daha az; toplam 3000-6000 ml','Y-39',0,0]]}
+];
+function renderAdult(){
+  const k=KG(), q=fl($('q')?$('q').value:'');
+  let h='';
+  h+='<div class="alert" style="background:var(--card);border-color:var(--line)">Kilo, ağırlığa bağlı satırlarda hesap için kullanılır (isteğe bağlı). Doğrudan Ek-2’deki sabit dozlar kilosuz gösterilir.</div>';
+  h+='<input id="q" type="search" placeholder="İlaç veya durum ara (örn. adrenalin, bradikardi, nöbet)" value="'+(window._q||'')+'" style="width:100%;font-size:17px;padding:10px;border-radius:10px;border:1px solid var(--line);margin:0 0 10px;background:var(--card);color:var(--fg)">';
+  h+='<details class="sec" open id="calcs"><summary style="padding:10px 12px;font-weight:700;cursor:pointer">Hesaplayıcılar (infüzyon · dopamin · yanık)</summary><div id="calcbody"></div></details>';
+  h+='<div id="adlist"></div>';
+  return h;
+}
+function infusions(){
+  const k=KG();
+  let h='<div class="r"><div class="n">ADRENALİN infüzyonu (1 mg/ml ampul eklenmiş)</div><select id="bag" style="font-size:16px;padding:8px;border-radius:8px;margin:4px 0"><option value="4">250 ml → 4 mcg/ml</option><option value="2" selected>500 ml → 2 mcg/ml</option><option value="1">1000 ml → 1 mcg/ml</option></select><div id="adrout" class="t"></div></div>';
+  h+='<div class="r"><div class="n">DOPAMİN infüzyonu (500 ml %0,9 NaCl içine 100 mg = 200 mcg/ml; 20 damla = 1 ml)</div><div id="dopout" class="t">'+(k?'':'Kilo girin.')+'</div></div>';
+  h+='<div class="r"><div class="n">YANIK sıvı hızı (Parkland, Ringer laktat)</div><div style="display:flex;gap:8px;margin:4px 0"><input id="vya" type="number" inputmode="decimal" placeholder="Yanık % VYA" style="flex:1;font-size:17px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)"><select id="pk" style="flex:1;font-size:15px;border-radius:8px"><option value="2">≥13 yaş (2×)</option><option value="3">&lt;13 yaş (3×)</option><option value="4">Elektrik (4×)</option></select></div><div id="pkout" class="t"></div></div>';
+  return h;
+}
+function updInf(){
+  const k=KG();
+  const bag=$('bag'); if(bag){const c=parseFloat(bag.value);
+    $('adrout').innerHTML=[1,2,5,10].map(d=>'<b>'+d+' mcg/dk</b> → '+f(d*60/c,0)+' ml/saat').join(' · ')+'<br>Ek-2 aralığı: 1 mcg/dk (anafilaksi), 2-10 mcg/dk (şok/bradikardi). Hesap: ml/saat = mcg/dk × 60 ÷ mcg/ml.';}
+  const dop=$('dopout'); if(dop){ if(!k) dop.textContent='Kilo girin.'; else dop.innerHTML=[2,5,10,15,20].map(d=>'<b>'+d+' mcg/kg/dk</b> → '+f(d*k/10,0)+' damla/dk ('+f(d*k*60/200,0)+' ml/saat)').join('<br>')+'<br>Ek-2: kilonun yarısı kadar damla/dk = 5 mcg/kg/dk. Kardiyojenik şok 2-5; bradikardi/hipotansiyon/non-hemorajik şok 5-20 mcg/kg/dk.';}
+  const pk=$('pkout'); if(pk){const v=parseFloat($('vya').value), m=parseFloat($('pk').value);
+    if(!k||!(v>0)) pk.textContent='Kilo ve yanık yüzdesini girin (1. derece yanıklar hesaba katılmaz).';
+    else pk.innerHTML='<b style="font-size:21px">'+f(m*v*k/16,0)+' ml/saat</b> başlangıç hızı (Ek-2: ('+m+'× %VYA × kg)/16); saatlik hızı idrar çıkışına göre %10-30 artır/azalt.<br>Hastane öncesi: ≥30 kg ise >%15, &lt;30 kg ise >%10 yanıkta sıvı başla.';}
+}
+function fillList(){
+  const k=KG(), q=fl($('q').value||''); window._q=$('q').value;
+  let h='';
+  AD.forEach(d=>{
+    const rows=d.it.filter(r=>!q||fl(d.n+' '+r.slice(0,3).join(' ')).includes(q));
+    if(!rows.length) return;
+    h+='<div class="sec"><h2><span>'+d.n+'</span></h2>';
+    rows.forEach(r=>{
+      const [ind,dose,code,call,fn]=r;
+      h+='<div class="r drug"><div class="n">'+(call?'☎ ':'')+(ind||'')+' <span style="opacity:.7">· '+code+'</span></div><div class="d" style="font-size:17px">'+dose+'</div>'+(k&&fn?'<div class="t" style="font-size:15px;color:var(--fg)">Bu hasta ('+f(k,0)+' kg): <b>'+fn(k)+'</b></div>':'')+'</div>';
+    });
+    if(d.note) h+='<div class="r"><div class="t">'+d.note+'</div></div>';
+    h+='</div>';
+  });
+  $('adlist').innerHTML=h||'<div class="alert" style="background:var(--card);border-color:var(--line)">Sonuç yok.</div>';
+}
+const AGEY=()=>{const a=parseFloat(String($('age').value).replace(',','.'));if(!(a>=0))return null;return $('unit').value==='m'?a/12:a};
+const NA='Ek-2’de bu ilaç için doz verilmemiş (kurum protokolü / SKKM talimatı).';
+// [no, ad, HN, AYYB, HD, yetişkin(Ek-2), çocuk(Ek-2), çocuk hesap fn(kg,yaş), kontrol tabi*]
+const EK4=[
+[1,'Adrenalin amp 1 mg',10,20,20,'Arrest: 1 mg IV/IO (1/10.000) 3-5 dk’da bir · Anafilaksi: 0,3-0,5 mg IM · İnfüzyon 1-10 mcg/dk (Y-07, Y-12, Y-13, Y-22) · Yenidoğan 0,02 mg/kg 1/10.000 IV (DY-07)','Arrest/bradikardi: 0,01 mg/kg IV/IO (1/10.000: 0,1 ml/kg), 3-5 dk · Anafilaksi: 0,01 mg/kg IM (maks 0,3 mg &lt;12 yaş, 0,5 mg ≥12 yaş) · Krup nebül 0,5 mg/kg (&gt;10 kg maks 5 mg) · Şok infüzyonu 0,1-0,3 (hipovolemik 0,1-1) mcg/kg/dk. Hazırlama: 1 mg + 9 ml SF = 1/10.000 (Ç-10)',(k,a)=>'Arrest: <b>'+f(k*.01,2)+' mg = '+f(k*.1,1)+' ml</b> (1/10.000) · Anafilaksi IM: <b>'+f(Math.min(k*.01,a==null?.5:(a<12?.3:.5)),2)+' mg</b>'+(a==null?' (yaş girilmedi, üst sınır 0,3/0,5)':'')],
+[2,'Lidokain %2 amp',1,2,2,'VF/nVT: 1-1,5 mg/kg IV/IO; 5. şok sonrası 0,5-0,75 mg/kg; ROSC ventriküler ekstra 1-1,5 mg/kg (Y-11, Y-12)','VF/nVT: 1 mg/kg IV/IO (Ç-13)',(k)=>'<b>'+f(k,0)+' mg</b> ('+f(k/20,1)+' ml %2)'],
+[3,'Atropin amp 0,5 mg',3,6,6,'Bradikardi: 1 mg IV (= 2 amp), 3-5 dk’da bir, maks 3 mg (= 6 amp) · Organofosfat: 1-2 mg IV (2-4 amp); IV yol yoksa 2-5 mg IM; sekresyon azalana dek 5 dk’da bir, maks doz yok (Y-07, Y-35)','Özel durum (primer AV blok, aşırı vagal uyarı): 0,02 mg/kg IV, maks tek doz 0,5 mg (= 1 amp) (Ç-10)',(k)=>'<b>'+f(Math.min(k*.02,.5),2)+' mg = '+f(Math.min(k*.02,.5)/.5,1)+' amp</b>'],
+[4,'Antihistaminik amp',2,4,4,'Anafilaksi: difenhidramin 25-50 mg veya feniramin maleat 45,5 mg IV yavaş (Y-22)','Anafilaksi: difenhidramin veya feniramin maleat 1 mg/kg IV (maks 50 mg) (Ç-21)',(k)=>'<b>'+f(Math.min(k,50),0)+' mg</b>'],
+[5,'Beta bloker amp',0,2,2,'Taşikardi: metoprolol 5 mg IV, 3 kez tekrarlanabilir (Y-08)','',null],
+[6,'Spazmolitik amp',1,4,4,'','',null],
+[7,'Kalsiyum amp',1,2,2,'Ca-kanal blokeri zehirlenmesi + hipotansiyon: 3 amp (30 ml) kalsiyum glukonat, 100 ml %0,9 NaCl içinde 10 dk (Y-34) · Crush hiperpotasemi: %10’luk 10-30 ml IV, 2-3 dk (Y-39)','',null],
+[8,'Kortikosteroid amp (deksametazon) 8 mg',1,4,4,'','Krup: 0,15-0,6 mg/kg oral/IM/IV (maks 16 mg); orta/ağır atakta 0,6 mg/kg (Ç-06)',(k)=>'<b>'+f(Math.min(k*.6,16),1)+' mg = '+f(Math.min(k*.6,16)/8,1)+' amp</b> (0,6 mg/kg; hafifte '+f(k*.15,1)+' mg)'],
+[9,'Kortikosteroid amp (metilprednizolon) 40 mg',1,6,6,'KOAH/Astım: 40 mg IV (= 1 amp) · Anafilaksi: 1-2 mg/kg IV, maks 125 mg (Y-04, Y-05, Y-22)','Astım: 1-2 mg/kg IV (maks 60 mg/gün) · Anafilaksi: 1-2 mg/kg IV/IM (maks 125 mg) (Ç-04, Ç-21)',(k)=>'<b>'+f(Math.min(k,125),0)+' – '+f(Math.min(k*2,125),0)+' mg</b> (anafilaksi); astımda maks 60 mg/gün'],
+[10,'Diazepam amp*',1,3,3,'Nöbet 5 mg IV yavaş (5 dk sonra tekrar) · Ajite: 5 mg IM · Eklampsi, MgSO₄ yanıtsız: 5 mg IV (Y-19, Y-15, DY-05)','IV yavaş: 0,2 mg/kg (&lt;5 yaş maks 5, ≥5 yaş maks 10 mg); rektal 0,3-0,5 mg/kg (&lt;2 yaş maks 5, ≥2 yaş maks 10 mg). Algoritmada maks 10 mg (Ç-17)',(k,a)=>{const m=a==null?10:(a<5?5:10);return 'IV: <b>'+f(Math.min(k*.2,m),1)+' mg</b>'+(a==null?' (yaş girilmedi, tablo sınırı 5/10 mg)':'')}],
+[11,'Diltiazem 25 mg amp',0,2,2,'Taşikardi: 0,25 mg/kg IV; ikinci doz 0,35 mg/kg (Y-08)','',null],
+[12,'Dopamin 200 mg amp',0,1,1,'Bradikardi/ROSC/non-hemorajik şok: 5-20 mcg/kg/dk · Kardiyojenik şok 2-5 (maks 20) mcg/kg/dk (Y-07, Y-12, Y-13, Y-14)','5-20 mcg/kg/dk IV infüzyon (adrenalin yoksa alternatif). Pratik: 500 ml SF + 100 mg dopamin; kilonun yarısı kadar damla/dk = 5 mcg/kg/dk (Ç-09)',(k)=>'5 mcg/kg/dk = <b>'+f(k/2,0)+' damla/dk</b>'],
+[13,'Midazolam 5 mg amp',1,3,3,'Nöbet: 5 mg IV veya 10 mg IM · Ajite: 5 mg IM veya 2,5 mg IV · Kardiyoversiyon sedasyonu 0,1 mg/kg IV (Y-19, Y-15, Y-08)','Nöbet: 0,2 mg/kg IV/IM (tablo: &lt;5 yaş maks 6, ≥5 yaş maks 10 mg; algoritma maks 10 mg); nazal/bukkal 0,2-0,3 mg/kg · Kardiyoversiyon sedasyonu 0,1 mg/kg IV (Ç-11, Ç-17)',(k,a)=>{const m=a==null?10:(a<5?6:10);return 'Nöbet: <b>'+f(Math.min(k*.2,m),1)+' mg</b> · Sedasyon: <b>'+f(k*.1,2)+' mg</b>'}],
+[14,'Antiemetik amp*',1,2,2,'','',null],
+[15,'Antiepileptik amp*',0,2,2,'Fenitoin 20 mg/kg · Valproik asit 40 mg/kg IV · Levetirasetam 60 mg/kg IV (Y-19). Fenitoin hızı Ek-2’de “25 mg/kg/dk” basılmış (muhtemel hata; SKKM ile doğrula)','Fenitoin 20 mg/kg · Valproik asit 30 mg/kg · Levetirasetam 60 mg/kg IV. Fenitoin hız örneği: 1 mg/kg/dk (Ç-17)',(k)=>'Fenitoin <b>'+f(k*20,0)+' mg</b> ('+f(k*20/50,1)+' ml, 250 mg/5 ml amp) · Valproik <b>'+f(k*30,0)+' mg</b> · Levetirasetam <b>'+f(k*60,0)+' mg</b>'],
+[16,'Etil klorür sprey',0,1,1,'','',null],
+[17,'Verapamil amp',0,2,2,'','',null],
+[18,'Furosemid amp',0,5,5,'Kalp yetmezliği/akciğer ödemi: 20-40 mg IV (Y-14)','Kardiyojenik şok, yüklenme bulguları: 1 mg/kg IV (Ç-08)',(k)=>'<b>'+f(k,0)+' mg</b>'],
+[19,'Amiodaron amp',0,6,6,'VF/nVT: 300 mg IV/IO (5. şok sonrası 150 mg) · Taşikardi/ROSC: 150 mg IV 10 dk · Anstabil taşikardide 300 mg (Y-08, Y-11, Y-12)','VF/nVT: 5 mg/kg IV/IO · Taşikardi (kardiyoversiyona yanıt yok): 5 mg/kg IV, 20-60 dk (Ç-11, Ç-13)',(k)=>'<b>'+f(k*5,0)+' mg</b>'],
+[20,'Analjezik amp (im/iv)*',5,10,10,'Ek-2 “ANALJEZİK/FENTANİL” diyor; genel analjezik için doz verilmemiş (fentanil için 39. kaleme bak)','',null],
+[21,'Sodyum bikarbonat (NaHCO₃) amp',5,10,10,'TCA zehirlenmesi, QRS &gt;0,10 sn: 1-2 mEq/kg IV puşe; 3-5 dk’da bir tekrar (Y-37)','',null],
+[22,'Nalokson amp',1,1,1,'Opioid: 0,4-2 mg IM/IV/IO/SC (maks 10 mg); 2-3 dk’da bir tekrar (Y-36)','0,1 mg/kg IV/IM; maks tek doz 2 mg, maks toplam 10 mg (Ç-28)',(k)=>'<b>'+f(Math.min(k*.1,2),2)+' mg</b>'],
+[23,'Nebul (salbutamol + ipratropium bromür)',2,4,4,'KOAH: salbutamol 2,5-5 mg + ipratropium 500 mcg · Astım: salbutamol 2,5-5 mg + ipratropium 500 mcg; 20 dk arayla maks 3 (Y-04, Y-05)','Salbutamol 0,15 mg/kg (min 2,5, maks 5 mg) + ipratropium: &lt;20 kg 250 mcg, ≥20 kg 500 mcg; 20 dk arayla 3 doz (Ç-04)',(k)=>'Salbutamol <b>'+f(clamp(k*.15,2.5,5).v,2)+' mg</b> · İpratropium <b>'+(k<20?250:500)+' mcg</b>'],
+[24,'Anestezik pomad',1,2,2,'','',null],
+[25,'Antimikrobiyal pomad',1,2,2,'','',null],
+[26,'Proton pompa inhibitörü flakon',3,3,3,'','',null],
+[27,'Asetilsalisilik asit tb (kutu) (öncelikli enterik kaplı olmayan)',1,1,1,'AKS: 160-325 mg çiğnet (Y-06)','',null],
+[28,'İzosorbid dinitrat 5 mg tb (kutu)',0,1,1,'AKS ve hipertansif KY: 5 mg SL; ağrı sürerse 3-5 dk’da bir, toplam 3 doz (Y-06, Y-14)','',null],
+[29,'Kaptopril tb 25 mg (kutu)',1,1,1,'','',null],
+[30,'%20 dekstroz 150 cc, %10 dekstroz 250 cc, %5 dekstroz 150 cc (her birinden)',1,2,2,'Hipoglisemi, bilinç kapalı: %10-%20 dekstrozdan 25 g glikoz IV bolus; KŞ &lt;60 ise 5-10 dk’da bir tekrar (Y-17)','%10: 5 ml/kg bolus; %20: 2,5 ml/kg bolus (periferik damardan verilmez); idame %5: 2,5-5 ml/kg/saat (Ç-20)',(k)=>'%10: <b>'+f(k*5,0)+' ml</b> · %20: <b>'+f(k*2.5,0)+' ml</b> · İdame %5: <b>'+f(k*2.5,0)+'–'+f(k*5,0)+' ml/saat</b>'],
+[31,'İzotonik 100 cc, 250 cc, 500 cc (her birinden)',1,2,2,'Hemorajik şok 250-500 ml (maks 1000 ml) · Non-hemorajik şok 500-1000 ml bolus · Anafilaksi 500 ml · Crush 1000 ml/sa (Y-13, Y-22, Y-39)','Şok: 20 ml/kg 5-10 dk (yenidoğan 10 ml/kg) · Anafilaksi 20 ml/kg (Ç-07, Ç-21)',(k)=>'<b>'+f(k*20,0)+' ml</b> (yenidoğan '+f(k*10,0)+' ml)'],
+[32,'Ringer laktat 500 cc',1,2,2,'Yanık: Parkland (Yetişkin sekmesi); non-hemorajik şok 500-1000 ml bolus (Y-13, Y-28)','Yanık: (3 × %VYA × kg)/16 ml/saat (Ç-27)',(k)=>'Her %10 VYA için <b>'+f(3*10*k/16,0)+' ml/saat</b>'],
+[33,'Magnezyum sülfat amp',1,2,2,'Torsades 2 g/10 dk · Ölümcül astım 1-2 g IV 20-30 dk · Eklampsi/preeklampsi 4 g IV bolus 15-20 dk (maks 6 g), idame 4 g/4 saat (Y-08, Y-05, DY-04, DY-05)','',null],
+[34,'Flumazenil 0,5 mg amp',1,2,2,'','',null],
+[35,'Parasetamol flakon',0,2,2,'','10-15 mg/kg oral/IV, maks 500 mg/doz, 4-6 saatte bir; krup/şok/ateşte 15 mg/kg IV (Ç-18, Ç-06, Ç-07)',(k)=>'<b>'+f(Math.min(k*10,500),0)+' – '+f(Math.min(k*15,500),0)+' mg</b>'],
+[36,'Adenozin amp',0,10,10,'Dar QRS düzenli taşikardi: 6 mg hızlı IV puşe + ≥20 ml SF; 2. doz 12 mg (Y-08)','1. doz 0,1 mg/kg (maks 6 mg); 2. doz 0,2 mg/kg (maks 12 mg) (Ç-11)',(k)=>'1. <b>'+f(Math.min(k*.1,6),2)+' mg</b> · 2. <b>'+f(Math.min(k*.2,12),2)+' mg</b>'],
+[37,'Nifedipin 10 mg kapsül (kutu)',0,1,1,'Gebelikte akut hipertansiyon (≥160/110): 10 mg yutturulur; 20 dk sonra tekrar (en fazla 3 doz; 2. ve 3. dozda 20 mg verilebilir) (DY-04)','',null],
+[38,'Karbetosin 100 mcg/ml amp/flakon',0,1,1,'Doğum/postpartum kanama: karbetosin 100 mcg (Ek-2: “100 mcg/100 ml”), IM veya IV, 1 dk’dan kısa olmayacak şekilde yavaş puşe. Ek-4 ampul 100 mcg/ml, yani doz 1 ml görünüyor; SKKM ile doğrula (DY-01, DY-03)','',null],
+[39,'Fentanil amp/flakon*',0,1,1,'AKS, taşikardi göğüs ağrısı, yanık: 1 mcg/kg IV yavaş (yanıkta IM de) (Y-06, Y-08, Y-28)','Yanık: 1 mcg/kg IV yavaş infüzyon, IM veya SC (Ç-27)',(k)=>'<b>'+f(k,0)+' mcg</b>']
+];
+
+// Ek-2 dışı genel kaynaklı dozlar: no -> {a:yetişkin metni, fa:yetişkin hesap, c:çocuk metni, fc:çocuk hesap}
+const GEN={
+6:{a:'Hyoscine butylbromide 20 mg (1 amp) IM veya <b>çok yavaş</b> IV; gerekirse 30 dk sonra tekrar; maks 100 mg/gün. Taşikardi, prostat büyümesi/idrar retansiyonu, dar açılı glokom, miyasteni varsa verme. IV hızlı verilirse hipotansiyon/anafilaksi bildirilmiş; antikoagülan alana IM verilmez. (MSF, ürün SmPC)',
+   c:'Çocukta rutin önerilmez (ağır antikolinerjik etki riski); yalnızca hekim/SKKM talimatıyla.'},
+14:{a:'Ondansetron 4 mg yavaş IV (2-5 dk) veya IM; gerekirse 20 dk sonra tekrar, toplam 8 mg. QT uzaması (&gt;500 ms) veya QT uzatan ilaç kullanımında verme. Ampul metoklopramid ise doz kurum protokolüne göre (burada kaynaktan doğrulanmadı).',
+   c:'Ondansetron: 6 ay-12 yaş veya &lt;40 kg: 0,1 mg/kg yavaş IV (2-5 dk), maks 4 mg. ≥40 kg: 4 mg. &lt;8 kg veya &lt;6 ay: hekim değerlendirmesine kadar verme. (EMSA protokolü)',
+   fc:(k,a)=> (k<8||(a!=null&&a<.5))?'<b>Verme</b> (&lt;8 kg / &lt;6 ay), hekime danış':'Ondansetron <b>'+f(Math.min(k*.1,4),1)+' mg</b> yavaş IV'},
+16:{a:'Doz yok, topikal soğutucu (vapokulant) spray: deriye ~15-25 cm mesafeden, cilt beyazlaşana kadar kısa süre sıkılır; yüzde/gözde ve açık yarada kullanma. Yanıcıdır, ateşten uzak tut. Çocuklarda iğne öncesi kullanılabilir. (Genel kullanım bilgisi)'},
+17:{a:'Verapamil 5-10 mg (0,075-0,15 mg/kg) <b>en az 2 dk</b>da IV yavaş (yaşlıda ≥3 dk), sürekli EKG ve tansiyon izlemiyle; yetersizse 30 dk sonra 10 mg tekrar. Kontrendike: ağır hipotansiyon/kardiyojenik şok, 2-3. derece AV blok, geniş QRS taşikardi, WPW’de AF, beta bloker ile birlikte. (Pfizer prospektüsü)',
+   fa:(k)=>'0,075-0,15 mg/kg = <b>'+f(Math.min(k*.075,10),1)+' – '+f(Math.min(k*.15,10),1)+' mg</b> (maks 10 mg)',
+   c:'1-15 yaş: 0,1-0,3 mg/kg (genelde 2-5 mg), tek doz maks 5 mg, ≥2 dk IV; 30 dk sonra tekrar, tek doz maks 10 mg. &lt;1 yaşta hekim/SKKM talimatı olmadan verme. Önce adenozin tercih edilir. (Pfizer prospektüsü)',
+   fc:(k,a)=> (a!=null&&a<1)?'<b>&lt;1 yaş: hekim/SKKM talimatı gerekir</b>':'<b>'+f(Math.min(k*.1,5),1)+' – '+f(Math.min(k*.3,5),1)+' mg</b> (maks 5 mg)'+(a==null?' (1-15 yaş için; yaş girilmedi)':'')},
+20:{a:'Ambulansta hangisi varsa ürün prospektüsüne göre: Deksketoprofen 50 mg IV (yavaş) veya IM, maks 150 mg/gün · Tramadol 50-100 mg yavaş IV/IM, maks 400 mg/gün · Ketorolak 10-15 mg IV (6 saatte bir) · Morfin 0,1 mg/kg IV, 2-5 mg artışlarla 5-10 dk’da bir. NSAİİ: böbrek yetmezliği, GİS kanama, astım, gebelik, hipovolemide dikkat. Opioid/tramadol: solunum depresyonu, bilinç, kafa travması, nöbet öyküsü. (Wikem, klinik çalışmalar, ürün bilgisi)',
+   fa:(k)=>'Morfin 0,1 mg/kg = <b>'+f(Math.min(k*.1,10),1)+' mg</b> (2-5 mg’lık parçalarla)',
+   c:'Çocuk için bu kalemde doz yok: parasetamol (35. kalem) veya fentanil (39. kalem, 1 mcg/kg) bölümlerine bak.'},
+24:{a:'Lidokain jel/pomad: ince tabaka, küçük alana; kapalı bandajla büyük alana, geniş yanığa ve bozuk deriye sürme (emilim/toksisite). Gözde/kulak zarında kullanma.',
+   c:'Çocukta, özellikle yanık ve bozuk deride, emilim nedeniyle doz aşımı vakaları bildirilmiş; yalnızca çok küçük alana ince tabaka. (Burn/EMLA literatürü)'},
+25:{a:'Yara temizlendikten sonra ince tabaka (bakitrasin/mupirosin gibi). Yanıkta hastane öncesi rutin pomad sürülmez; temiz/steril örtü yeterli. Gümüş sülfadiazin artık önerilmiyor (iyileşmeyi geciktirebilir). (MSD Manual)',
+   c:'Aynı ilke: yanıkta pomad sürme, steril örtü; yara varsa ince tabaka.'},
+26:{a:'Pantoprazol 40 mg IV, en az 2 dk’da yavaş veya 15 dk infüzyon. Hastane öncesi rutin değil; üst GİS kanamada hekim/SKKM talimatıyla. Ambulansta omeprazol/esomeprazol varsa ürün prospektüsüne göre. (FDA etiketi)',
+   c:'Pantoprazol 1 mg/kg IV, maks 40 mg (CHOP üst GİS kanama yolu); yalnızca hekim talimatıyla.',
+   fc:(k)=>'<b>'+f(Math.min(k,40),0)+' mg</b> IV'},
+29:{a:'Hipertansif ürjans (semptomsuz/hafif belirtili yüksek tansiyon): kaptopril 25 mg dil altı (veya oral); yetersizse 12,5-25 mg tekrar, tansiyonu 30-60 dk izle. Gebelikte, bilateral renal arter stenozunda, hipotansiyon/hipovolemide verme. Hipertansif acilde (organ hasarı) tek başına yeterli değildir, SKKM’ye danış. (Çalışmalar: J Emerg Med 2016 ve diğerleri)',
+   c:'Çocukta hastane öncesi önerilmez.'},
+34:{a:'Flumazenil: 0,2 mg IV (15-30 sn); 30 sn sonra yanıt yoksa 0,3 mg; sonra 0,5 mg’lık dozlar 1 dk arayla; toplam 3 mg’a kadar (en çok 5 mg). Yan etki: nöbet (kronik benzodiazepin kullanıcısı, TCA/proepileptik ilaç alımında verme). Yarı ömrü kısa; 20-90 dk sonra yeniden sedasyon olabilir. Solunum desteği ve hava yolu hazır olmalı. (WikEM, StatPearls, Drugs.com)',
+   c:'&gt;1 yaş: 0,01 mg/kg (maks 0,2 mg) IV; 45 sn sonra yanıt yoksa 1 dk arayla tekrar, en çok 4 kez; toplam maks 0,05 mg/kg veya 1 mg (hangisi düşükse). Sadece benzodiazepin zehirlenmesinde, nöbet öyküsü ve karışık alımda dikkat.',
+   fc:(k,a)=> (a!=null&&a<1)?'<b>&lt;1 yaş: hekim/SKKM talimatı</b>':'Tek doz <b>'+f(Math.min(k*.01,.2),2)+' mg</b> ('+f(Math.min(k*.01,.2)*10,1)+' ml, 0,1 mg/ml) · Toplam maks <b>'+f(Math.min(k*.05,1),2)+' mg</b>'},
+7:{c:'Kalsiyum glukonat %10: 60 mg/kg (0,6 ml/kg) yavaş IV/IO (tek doz maks 2 g = 20 ml); kalsiyum klorür %10: 20 mg/kg. Hiperpotasemi, hipokalsemi, Ca-kanal blokeri zehirlenmesinde, ECG izlemiyle. (AHA PALS genel referansı; doğrula)',
+   fc:(k)=>'Ca glukonat %10: <b>'+f(Math.min(k*.6,20),1)+' ml</b>'},
+33:{c:'Torsades/refrakter VF: 25-50 mg/kg IV/IO (maks 2 g), 10-20 dk; ağır astım: 25-50 mg/kg 20 dk’da (maks 2 g). (AHA PALS genel referansı; doğrula)',
+   fc:(k)=>'<b>'+f(Math.min(k*25,2000),0)+' – '+f(Math.min(k*50,2000),0)+' mg</b> (maks 2 g)'},
+21:{c:'1 mEq/kg IV yavaş (%8,4 = 1 mEq/ml; yenidoğan/bebekte %4,2’ye seyreltilir). Dar/uzamış QRS’li TCA, hiperpotasemi. (AHA PALS genel referansı; doğrula)',
+   fc:(k)=>'<b>'+f(k,0)+' mEq</b> = %8,4’ten '+f(k,0)+' ml'}
+};
+
+// Yetişkin kiloya göre hesaplar (Ek-2'deki mg/kg dozları)
+const AC={
+2:(k)=>'VF/nVT: <b>'+f(k*1,0)+' – '+f(k*1.5,0)+' mg</b> · 5. şok sonrası <b>'+f(k*.5,0)+' – '+f(k*.75,0)+' mg</b> ('+f(k/20,1)+'–'+f(k*1.5/20,1)+' ml %2)',
+9:(k)=>'Anafilaksi: <b>'+f(Math.min(k,125),0)+' – '+f(Math.min(k*2,125),0)+' mg</b> (maks 125) · KOAH/astım sabit 40 mg',
+11:(k)=>'1. doz 0,25 mg/kg = <b>'+f(k*.25,1)+' mg</b> · 2. doz 0,35 mg/kg = <b>'+f(k*.35,1)+' mg</b>',
+12:(k)=>'5 mcg/kg/dk = <b>'+f(k*5,0)+' mcg/dk</b> ('+f(k/2,0)+' damla/dk, 500 ml SF + 100 mg) · 20 mcg/kg/dk = <b>'+f(k*20,0)+' mcg/dk</b>',
+15:(k)=>'Fenitoin 20 mg/kg = <b>'+f(k*20,0)+' mg</b> ('+f(k*20/50,1)+' ml, 250 mg/5 ml) · Valproik 40 mg/kg = <b>'+f(k*40,0)+' mg</b> · Levetirasetam 60 mg/kg = <b>'+f(k*60,0)+' mg</b>',
+13:(k)=>'Kardiyoversiyon sedasyonu 0,1 mg/kg = <b>'+f(k*.1,1)+' mg</b> (nöbet/ajite sabit doz)',
+21:(k)=>'1-2 mEq/kg = <b>'+f(k,0)+' – '+f(k*2,0)+' mEq</b> (%8,4’ten '+f(k,0)+'–'+f(k*2,0)+' ml)',
+39:(k)=>'1 mcg/kg = <b>'+f(k,0)+' mcg</b>'
+};
+let AMB=2;
+function renderEk4(){
+  return '<div class="alert" style="background:var(--card);border-color:var(--line)"><b>Ek-4:</b> ambulanslarda bulunacak asgari ilaç ve serumlar (RG 24/6/2025-32936). Ek-2’de doz olan ilaçlarda Ek-2 gösterilir. Ek-2’de doz olmayanlar için sarı kutuda <b>genel kaynaklara</b> (prospektüs, WikEM, AHA PALS vb.) dayanan dozlar ve hesaplar vardır; bunlar resmi protokol değildir, kurum protokolü/SKKM ile doğrula. *: kontrol tabi ilaç; ekip sorumlusuna zimmetle, kayıtlı tutulur.</div>'
+  +'<div style="display:flex;gap:8px;margin:0 0 8px"><select id="amb" style="flex:1;font-size:16px;padding:10px;border-radius:10px"><option value="0">Hasta nakil ambulansı</option><option value="1" selected>Acil yardım ve yoğun bakım</option><option value="2">Hava ve deniz ambulansı</option></select></div>'
+  +'<input id="q4" type="search" placeholder="İlaç ara (örn. adrenalin, nöbet, amiodaron)" style="width:100%;font-size:17px;padding:10px;border-radius:10px;border:1px solid var(--line);margin:0 0 6px;background:var(--card);color:var(--fg)">'
+  +'<div id="ek4sum" class="note"></div><div id="ek4list"></div>';
+}
+function fillEk4(){
+  const k=KG(), a=AGEY(), t=parseInt($('amb').value), q=fl($('q4').value||'');
+  let h='',n=0,nd=0,ng=0,shown=0;
+  EK4.forEach(r=>{
+    const [no,nm,c0,c1,c2,ad,ch,fn]=r; const cnt=[c0,c1,c2][t];
+    const G=GEN[no]; n++; if(!ad&&!ch){nd++; if(G&&(G.a||G.c))ng++;}
+    if(q&&!fl(nm+' '+ad+' '+ch+' '+(G?(G.a||'')+' '+(G.c||''):'')).includes(q)) return;
+    shown++;
+    h+='<div class="sec"><h2><span>'+no+'. '+nm+'</span><small>'+(cnt?'En az '+cnt:'Bu tipte zorunlu değil')+'</small></h2>';
+    const adOK=!(a!=null&&a<13), chOK=!(a!=null&&a>=13);
+    if(ad){ h+='<div class="r"><div class="n">Yetişkin (Ek-2)</div><div class="t" style="font-size:14px;color:var(--fg)">'+ad+'</div>';
+      if(AC[no]&&adOK){ if(k) h+='<div class="t" style="font-size:15px;color:var(--fg);margin-top:4px">Bu hasta ('+f(k,0)+' kg): '+AC[no](k,a)+'</div>'; else h+='<div class="t" style="margin-top:4px">Kilo girince hesaplanır.</div>'; }
+      h+='</div>'; }
+    if(ch){ h+='<div class="r"><div class="n">Çocuk (Ek-2)</div><div class="t" style="font-size:14px;color:var(--fg)">'+ch+'</div>';
+      if(k&&fn&&chOK) h+='<div class="t" style="font-size:15px;color:var(--fg);margin-top:4px">Bu hasta ('+f(k,0)+' kg): '+fn(k,a)+'</div>';
+      else if(fn&&chOK&&!k) h+='<div class="t" style="margin-top:4px">Kilo girince hesaplanır.</div>';
+      h+='</div>'; }
+    if(G){ h+='<div class="r warn"><div class="n">Genel kaynak (Ek-2 dışı) · doğrula</div>';
+      if(G.a){ h+='<div class="t" style="font-size:14px;color:var(--fg)"><b>Yetişkin:</b> '+G.a+'</div>'; if(G.fa&&k&&adOK) h+='<div class="t" style="font-size:15px;color:var(--fg);margin-top:4px">Bu hasta ('+f(k,0)+' kg): '+G.fa(k,a)+'</div>'; else if(G.fa&&adOK) h+='<div class="t" style="margin-top:4px">Kilo girince hesaplanır.</div>'; }
+      if(G.c){ h+='<div class="t" style="font-size:14px;color:var(--fg);margin-top:6px"><b>Çocuk:</b> '+G.c+'</div>'; if(G.fc&&k&&chOK) h+='<div class="t" style="font-size:15px;color:var(--fg);margin-top:4px">Bu hasta ('+f(k,0)+' kg): '+G.fc(k,a)+'</div>'; else if(G.fc&&chOK) h+='<div class="t" style="margin-top:4px">Kilo girince hesaplanır.</div>'; }
+      h+='</div>'; }
+    else if(!ad&&!ch) h+='<div class="r warn"><div class="t" style="color:var(--fg)">'+NA+'</div></div>';
+    h+='<div class="r"><label style="font-size:14px"><input type="checkbox" id="ck'+no+'"> Kontrol edildi / ambulansta mevcut</label></div></div>';
+  });
+  $('ek4list').innerHTML=h||'<div class="alert" style="background:var(--card);border-color:var(--line)">Sonuç yok.</div>';
+  $('ek4sum').textContent=n+' kalem; '+nd+' kalemde Ek-2’de doz yok, bunların '+ng+' tanesi genel kaynaklarla dolduruldu.'+(k?'':' ⚠ Hesaplar için üstteki “Kilo” kutusuna kilo gir (yaş girersen yetişkin/çocuk otomatik ayrılır).');
+}
+
+function refresh(){ if(TAB==='C')render(); else if(TAB==='A'){fillList();updInf();} else {fillEk4();} }
+function setTab(t){
+  TAB=t;
+  $('tabC').classList.toggle('on',t==='C'); $('tabA').classList.toggle('on',t==='A'); $('tabE').classList.toggle('on',t==='E');
+  $('ageBox').style.display=(t==='C'||t==='E')?'contents':'none';
+  $('kgopt').textContent=(t==='A'||t==='E')?' (isteğe bağlı)':'';
+  $('out').style.display=t==='C'?'':'none'; $('outA').style.display=t==='A'?'':'none'; $('outE').style.display=t==='E'?'':'none';
+  if(t==='A'){ if(!$('outA').innerHTML){ $('outA').innerHTML=renderAdult(); $('calcbody').innerHTML=infusions();
+      $('q').addEventListener('input',fillList);
+      ['bag','vya','pk'].forEach(i=>$(i).addEventListener('input',updInf));
+      $('bag').addEventListener('change',updInf);}
+    fillList(); updInf(); }
+  if(t==='E'){ if(!$('outE').innerHTML){ $('outE').innerHTML=renderEk4(); $('q4').addEventListener('input',fillEk4); $('amb').addEventListener('change',fillEk4);} fillEk4(); }
+}
+['kg','age','unit'].forEach(i=>{$(i).addEventListener('input',refresh);$(i).addEventListener('change',refresh)});
+$('tabC').addEventListener('click',()=>setTab('C'));$('tabA').addEventListener('click',()=>setTab('A'));$('tabE').addEventListener('click',()=>setTab('E'));
+render();
+
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
